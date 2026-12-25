@@ -1,0 +1,87 @@
+{
+  "manifestVersion": 2,
+  "publisher": "community",
+  "name": "status-bridge",
+  "displayName": "状态监控桥接",
+  "version": "0.1.4",
+  "description": "向内网状态页（如 Gatus）提供脱敏聚合的接口活跃度、延迟、热缓存命中率、号池剩余额度与降智检测状态",
+  "license": "Apache-2.0",
+  "engines": {
+    "codex-proxy-rs": "<4.0.0"
+  },
+  "main": "cpr-status-bridge",
+  "runtime": "trustedProcess",
+  "contributes": {
+    "middleware": {
+      "version": 6,
+      "stages": ["http"],
+      "inputFormats": ["http"],
+      "outputFormats": ["http"],
+      "httpPaths": ["/_status/*"]
+    }
+  },
+  "configurationSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "enabled",
+      "cacheTtlSeconds",
+      "activityWindowMinutes",
+      "minAvailableAccounts",
+      "minQuotaRemainingPercent",
+      "allowPublicAccess"
+    ],
+    "properties": {
+      "enabled": {
+        "type": "boolean",
+        "title": "启用状态聚合端点",
+        "description": "开启后在 /_status/* 路径返回脱敏后的聚合健康与指标 JSON，供 Gatus 等状态页消费",
+        "default": true
+      },
+      "cacheTtlSeconds": {
+        "type": "integer",
+        "title": "快照缓存秒数",
+        "description": "聚合结果在内存中的缓存时长，避免状态页高频轮询增加宿主查询压力",
+        "minimum": 5,
+        "maximum": 300,
+        "default": 15
+      },
+      "activityWindowMinutes": {
+        "type": "integer",
+        "title": "活跃度统计窗口（分钟）",
+        "description": "统计接口活跃度、成功率、真实延迟与缓存命中率的回溯时间窗口",
+        "minimum": 5,
+        "maximum": 1440,
+        "default": 60
+      },
+      "minAvailableAccounts": {
+        "type": "integer",
+        "title": "最小可用账号数",
+        "description": "启用且凭据有效、未触顶的可用账号少于该阈值时，号池状态标记为异常",
+        "minimum": 1,
+        "maximum": 100,
+        "default": 1
+      },
+      "minQuotaRemainingPercent": {
+        "type": "integer",
+        "title": "剩余额度健康下限（%）",
+        "description": "可用账号的最低额度窗口剩余百分比低于该阈值时，号池状态标记为低额度告警",
+        "minimum": 0,
+        "maximum": 100,
+        "default": 10
+      },
+      "allowPublicAccess": {
+        "type": "boolean",
+        "title": "允许公网直接访问 /_status/*",
+        "description": "默认仅放行回环与 Docker 内网 IP 供 Gatus 读取；如需外部监控直接访问可开启",
+        "default": false
+      },
+      "showCreditBalance": {
+        "type": "boolean",
+        "title": "输出账号 Credits 近似余额",
+        "description": "默认关闭，仅输出“Credits 可用”状态标识而不暴露具体余额数值",
+        "default": false
+      }
+    }
+  }
+}
